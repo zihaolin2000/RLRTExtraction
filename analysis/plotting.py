@@ -180,11 +180,26 @@ RLRT_Q2INSET_XLIMS = {
     3.75:[1.7,2.7]
 }
 
+def apply_jourdan_corrections(df_this_analysis: pd.DataFrame, bin_column: str) -> pd.DataFrame:
+    """Return extracted responses and errors scaled in the low-kinematics bins."""
+    cutoff = {'qvcenter': 0.9, 'q2center': 0.8}[bin_column]
+    low_bins = df_this_analysis[bin_column] < cutoff
+    rl_factor = np.where(low_bins, RL_CORRECTION, 1.0)
+    rt_factor = np.where(low_bins, RT_CORRECTION, 1.0)
+    return df_this_analysis.assign(
+        rl=df_this_analysis['rl'] * rl_factor,
+        rlerr=df_this_analysis['rlerr'] * rl_factor,
+        rt=df_this_analysis['rt'] * rt_factor,
+        rterr=df_this_analysis['rterr'] * rt_factor,
+    )
+
+
 def plot_response_qvbin(df_this_analysis : pd.DataFrame, qvcenters : list[float] = [0.3, 0.38, 0.57], 
         figsize_per_row : tuple[float, float] = (11, 1.8), bbox_to_anchor=(0.5, -0.02),
         sharex : bool = False, figshow : bool = False, theory_plot_list : list[str] = THEORY_QVPLOT_LIST, sheet_CBfit : pd.DataFrame = None,
         exp_plot_list : list[str] = EXP_QVPLOT_LIST, mc_plot_list : list[str] = MC_QVPLOT_LIST) -> Figure:
-    # TODO: add comments
+    # Work with corrected plotting values without modifying the original extraction.
+    df_this_analysis = apply_jourdan_corrections(df_this_analysis, 'qvcenter')
 
     fig, axs = plt.subplots(nrows=len(qvcenters), ncols=2, figsize=(figsize_per_row[0], figsize_per_row[1] * len(qvcenters) + 1.5), dpi=200, sharex=sharex, squeeze=False)
     handles = []
@@ -399,7 +414,9 @@ def plot_response_q2bin(df_this_analysis : pd.DataFrame, q2centers : list[float]
         figsize_per_row : tuple[float, float] = (11, 1.8), bbox_to_anchor=(0.5, -0.02),
         sharex : bool = False, figshow : bool = False, theory_plot_list : list[str] = THEORY_Q2PLOT_LIST, sheet_CBfit : pd.DataFrame = None,
         exp_plot_list : list[str] = EXP_Q2PLOT_LIST, mc_plot_list : list[str] = MC_Q2PLOT_LIST) -> Figure:
-    
+    # Work with corrected plotting values without modifying the original extraction.
+    df_this_analysis = apply_jourdan_corrections(df_this_analysis, 'q2center')
+
     fig, axs = plt.subplots(nrows=len(q2centers), ncols=2, figsize=(figsize_per_row[0], figsize_per_row[1] * len(q2centers) + 1.5), dpi=200, sharex=sharex, squeeze=False)
     handles = []
     labels = []
